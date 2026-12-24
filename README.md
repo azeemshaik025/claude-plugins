@@ -1,6 +1,6 @@
-# daily-tools
+# claude-plugins
 
-Small tools I use every day to work with AI coding agents. Take the ones you want; none needs another.
+Claude Code plugins and small tools I use every day to work with AI coding agents. Take the ones you want; none needs another.
 
 | Tool | What it does | Kind |
 |---|---|---|
@@ -18,11 +18,11 @@ I use them on macOS. The plugins need `python3`.
 ## Install a plugin
 
 ```bash
-claude plugin marketplace add azeemshaik025/daily-tools
+claude plugin marketplace add azeemshaik025/claude-plugins
 ```
 
 ```bash
-claude plugin install tldr@daily-tools
+claude plugin install tldr@azeemshaik025
 ```
 
 Swap `tldr` for `gates`, `agent-guard`, `explain-back` or `agent-chrome`. Open sessions pick it up after a restart.
@@ -100,7 +100,7 @@ Before you use it:
 Add this to `~/.claude/settings.json`, with the path to your clone:
 
 ```json
-"statusLine": { "type": "command", "command": "python3 /path/to/daily-tools/statusline/statusline.py" }
+"statusLine": { "type": "command", "command": "python3 /path/to/claude-plugins/statusline/statusline.py" }
 ```
 
 The context bar turns yellow at 50% and red at 75%, so you can see when to run `/clear`.

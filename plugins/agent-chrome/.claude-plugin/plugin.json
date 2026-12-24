@@ -1,0 +1,9 @@
+{
+  "name": "agent-chrome",
+  "version": "0.1.0",
+  "description": "A headless Chrome that keeps its own sign-ins and that every Claude session can share, driven from the shell.",
+  "license": "MIT",
+  "author": {
+    "name": "Azeem Shaik"
+  }
+}

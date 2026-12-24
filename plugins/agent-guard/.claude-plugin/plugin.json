@@ -1,0 +1,18 @@
+{
+  "name": "agent-guard",
+  "version": "0.1.0",
+  "description": "Block general-purpose subagents, and ask you before Claude starts more than a set number of agents in one turn.",
+  "license": "MIT",
+  "author": {
+    "name": "Azeem Shaik"
+  },
+  "userConfig": {
+    "max_per_turn": {
+      "type": "number",
+      "title": "Agents per turn",
+      "description": "Claude Code asks you before Claude starts more agents than this in one turn.",
+      "default": 5,
+      "min": 1
+    }
+  }
+}

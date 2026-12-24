@@ -1,0 +1,9 @@
+{
+  "name": "explain-back",
+  "version": "0.1.0",
+  "description": "Quiz yourself on the code you let Claude write this week, graded against the code.",
+  "license": "MIT",
+  "author": {
+    "name": "Azeem Shaik"
+  }
+}

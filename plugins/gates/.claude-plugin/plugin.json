@@ -1,0 +1,9 @@
+{
+  "name": "gates",
+  "version": "0.1.0",
+  "description": "Claude can't end its turn while the Rust or TypeScript it just changed fails type checks, lints or tests.",
+  "license": "MIT",
+  "author": {
+    "name": "Azeem Shaik"
+  }
+}

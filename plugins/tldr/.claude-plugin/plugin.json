@@ -1,0 +1,9 @@
+{
+  "name": "tldr",
+  "version": "0.1.0",
+  "description": "End every reply with a TLDR of at most 5 lines: what happened, and what you need to decide.",
+  "license": "MIT",
+  "author": {
+    "name": "Azeem Shaik"
+  }
+}

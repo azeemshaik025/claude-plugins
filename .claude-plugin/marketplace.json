@@ -1,0 +1,34 @@
+{
+  "name": "daily-tools",
+  "description": "Small tools that keep AI coding agents readable, honest and out of your way.",
+  "owner": {
+    "name": "Azeem Shaik"
+  },
+  "plugins": [
+    {
+      "name": "tldr",
+      "source": "./plugins/tldr",
+      "description": "End every reply with a TLDR of at most 5 lines: what happened, and what you need to decide."
+    },
+    {
+      "name": "gates",
+      "source": "./plugins/gates",
+      "description": "Claude can't end its turn while the Rust or TypeScript it just changed fails type checks, lints or tests."
+    },
+    {
+      "name": "agent-guard",
+      "source": "./plugins/agent-guard",
+      "description": "Block general-purpose subagents, and ask you before Claude starts more than a set number of agents in one turn."
+    },
+    {
+      "name": "explain-back",
+      "source": "./plugins/explain-back",
+      "description": "Quiz yourself on the code you let Claude write this week, graded against the code."
+    },
+    {
+      "name": "agent-chrome",
+      "source": "./plugins/agent-chrome",
+      "description": "A headless Chrome that keeps its own sign-ins and that every Claude session can share, driven from the shell."
+    }
+  ]
+}

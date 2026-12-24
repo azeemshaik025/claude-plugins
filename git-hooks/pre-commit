@@ -1,0 +1,12 @@
+#!/bin/sh
+# Global pre-commit: refuse a commit that adds a secret, then run the repo's own hook.
+# A machine without gitleaks commits as before.
+if command -v gitleaks >/dev/null 2>&1; then
+    gitleaks git --pre-commit --staged --redact --no-banner --log-level warn || {
+        echo "gitleaks: a staged change looks like a secret. Remove it, or end the line with '# gitleaks:allow' if it is a false positive." >&2
+        exit 1
+    }
+fi
+hook="$(git rev-parse --git-common-dir)/hooks/pre-commit"
+[ -x "$hook" ] && exec "$hook" "$@"
+exit 0

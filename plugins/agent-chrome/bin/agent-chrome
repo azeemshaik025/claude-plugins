@@ -1,0 +1,84 @@
+#!/bin/bash
+# The agents' own Chrome: a dedicated profile that keeps its sign-ins, driven entirely over CDP.
+# Automation runs HEADLESS (--headless=new): no window exists, so nothing shows on screen or takes your focus.
+# Only `signin` opens a window, by design. Some sites refuse headless Chrome; use a normal browser for those.
+#
+#   agent-chrome                          start it (no-op when running)
+#   agent-chrome read <url> [--eval '(expr)'] [--wait-fn <js>] [--wait-ms n]   one-shot read -> {"url","result"}
+#   agent-chrome --session X open <url>   give session X an off-screen tab on <url>
+#   agent-chrome --session X <verb> ...   drive it: click <css>, fill <css> <val>, type <text>, key <K>,
+#                                         wait <css>, eval '(expr)', url, snapshot, close  (all zero-focus)
+#   agent-chrome signin [--force] [url]   manual sign-in or captcha in a PLAIN visible Chrome (restarts the shared one)
+#   agent-chrome stop [--force]           quit it cleanly (refuses while another session holds a live tab)
+#
+# macOS, Google Chrome, Node 22 or later. AGENT_CHROME_PROFILE moves the profile (default ~/.agent-chrome).
+set -euo pipefail
+
+PROFILE=${AGENT_CHROME_PROFILE:-$HOME/.agent-chrome}
+export AGENT_CHROME_SDIR="$PROFILE/cdp-sessions"   # session markers live with the profile they belong to
+CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CDP="$(dirname "$(readlink -f "$0")")/agent-chrome-cdp.mjs"   # through a symlink on PATH too
+ACTIVE="$PROFILE/DevToolsActivePort"
+COMMON="--no-first-run --no-default-browser-check --disable-background-timer-throttling \
+  --disable-backgrounding-occluded-windows --disable-renderer-backgrounding"
+[ -d "$PROFILE" ] || mkdir -p -m 700 "$PROFILE"   # it holds signed-in cookies
+
+port() {
+  [ -f "$ACTIVE" ] || return 1
+  local p id; { read -r p; read -r id; } < "$ACTIVE"
+  curl -sf -m 1 "http://127.0.0.1:$p/json/version" | grep -qF "${id#/devtools/browser/}" && echo "$p"
+}
+running_pid() {  # pid of the live Chrome on this profile; ignores a stale lock
+  local lock pid; lock=$(readlink "$PROFILE/SingletonLock" 2>/dev/null) || return 1
+  pid=${lock##*-}; kill -0 "$pid" 2>/dev/null && echo "$pid"
+}
+start() {
+  if ! port >/dev/null; then
+    running_pid >/dev/null && { echo "agent-chrome: a plain (signin) Chrome holds the profile; run 'agent-chrome stop' first" >&2; exit 1; }
+    rm -f "$ACTIVE"
+    nohup "$CHROME" --user-data-dir="$PROFILE" --remote-debugging-port=0 --headless=new $COMMON >/dev/null 2>&1 &
+    for _ in $(seq 75); do port >/dev/null && break; sleep 0.2; done
+    port >/dev/null || { echo "agent-chrome: Chrome did not start" >&2; exit 1; }
+  fi
+}
+
+stop() {  # refuses while another session holds a live tab (so one chat's stop never wipes another's form); --force overrides
+  local force=""; [ "${1:-}" = "--force" ] && force=1
+  if [ -z "$force" ]; then
+    local p live
+    if p=$(port); then
+      live=$(node "$CDP" "$p" live-sessions 2>/dev/null)
+      if [ -n "$live" ]; then
+        { echo "agent-chrome: refusing to stop — another chat holds a live tab:"
+          echo "$live" | sed 's/^/  - session /'
+          echo "Wait for it to finish, or override with: agent-chrome stop --force"; } >&2
+        return 1
+      fi
+    fi
+  fi
+  local pid; pid=$(running_pid 2>/dev/null) || return 0
+  kill "$pid" 2>/dev/null || true                               # Chrome exits cleanly on SIGTERM
+  for _ in $(seq 1 25); do kill -0 "$pid" 2>/dev/null || return 0; sleep 0.2; done
+  kill -9 "$pid" 2>/dev/null || true                            # force if still up after ~5s
+}
+
+case "${1:-}" in
+  "") start ;;
+  stop) shift; stop "$@" ;;
+  signin)
+    shift
+    force=""; [ "${1:-}" = "--force" ] && { force=--force; shift; }
+    stop $force || exit 1            # headless Chrome can't show a window, so restart visible; refuses while a session holds a live tab
+    nohup "$CHROME" --user-data-dir="$PROFILE" $COMMON "$@" >/dev/null 2>&1 &
+    echo "Plain Chrome is open on the agent profile. Sign in to each site, then quit it (Cmd-Q) or run: agent-chrome stop" ;;
+  read)
+    # one-shot read: a throwaway tab driven over CDP. Prints {"url":..,"result":..}
+    shift; start; node "$CDP" "$(port)" read "$@" ;;
+  --session)
+    # zero-focus interactive session, driven over CDP: agent-chrome --session <name> <verb> [args]
+    shift
+    [ $# -ge 2 ] || { echo "usage: agent-chrome --session <name> <verb> [args]" >&2; exit 2; }
+    name=$1 verb=$2; shift 2
+    start; exec node "$CDP" "$(port)" session "$name" "$verb" "$@" ;;
+  *) sed -n 's/^#  *agent-chrome/agent-chrome/p' "$0" >&2; exit 2 ;;
+esac

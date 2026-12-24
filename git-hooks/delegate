@@ -1,0 +1,6 @@
+#!/bin/sh
+# core.hooksPath replaces .git/hooks in every repo, so each other hook name is a
+# link to this file, which hands the call back to the repo's own hook.
+hook="$(git rev-parse --git-common-dir)/hooks/$(basename "$0")"
+[ -x "$hook" ] && exec "$hook" "$@"
+exit 0
